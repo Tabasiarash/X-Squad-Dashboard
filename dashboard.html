@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mission Control - X Squad</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; }
+    .header { background: #1e293b; padding: 1rem 2rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 1.25rem; color: #60a5fa; }
+    .header .status { display: flex; gap: 1rem; align-items: center; }
+    .status-item { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: #94a3b8; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    
+    .board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; padding: 1.5rem; height: calc(100vh - 70px); overflow-x: auto; }
+    .column { background: #1e293b; border-radius: 0.75rem; border: 1px solid #334155; display: flex; flex-direction: column; min-width: 300px; }
+    .column-header { padding: 1rem; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .column-header h2 { font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+    .column-header .count { background: #334155; padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; }
+    .column[data-column="todo"] .column-header h2 { color: #94a3b8; }
+    .column[data-column="progress"] .column-header h2 { color: #60a5fa; }
+    .column[data-column="review"] .column-header h2 { color: #f59e0b; }
+    .column[data-column="done"] .column-header h2 { color: #22c55e; }
+    
+    .tasks { flex: 1; padding: 0.75rem; overflow-y: auto; }
+    .task { background: #0f172a; border: 1px solid #334155; border-radius: 0.5rem; padding: 1rem; margin-bottom: 0.75rem; cursor: grab; transition: all 0.2s; }
+    .task:hover { border-color: #60a5fa; transform: translateY(-2px); }
+    .task-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem; }
+    .task-title { font-size: 0.875rem; font-weight: 500; color: #f8fafc; }
+    .task-priority { font-size: 0.625rem; padding: 0.125rem 0.375rem; border-radius: 0.25rem; text-transform: uppercase; font-weight: 600; }
+    .task-priority.high { background: #ef4444; color: white; }
+    .task-priority.medium { background: #f59e0b; color: white; }
+    .task-priority.low { background: #64748b; color: white; }
+    .task-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: #64748b; margin-top: 0.75rem; }
+    .task-agent { display: flex; align-items: center; gap: 0.25rem; }
+    .agent-avatar { width: 20px; height: 20px; border-radius: 50%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); display: flex; align-items: center; justify-content: center; font-size: 0.625rem; font-weight: 600; }
+    .task-time { display: flex; align-items: center; gap: 0.25rem; }
+    
+    .chat-panel { position: fixed; bottom: 1rem; right: 1rem; width: 350px; background: #1e293b; border: 1px solid #334155; border-radius: 0.75rem; overflow: hidden; }
+    .chat-header { padding: 0.75rem 1rem; background: #0f172a; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+    .chat-header h3 { font-size: 0.875rem; }
+    .chat-messages { height: 300px; overflow-y: auto; padding: 0.75rem; }
+    .chat-msg { margin-bottom: 0.75rem; }
+    .chat-msg-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.25rem; }
+    .chat-msg-agent { font-size: 0.75rem; font-weight: 600; }
+    .chat-msg-time { font-size: 0.625rem; color: #64748b; }
+    .chat-msg-body { font-size: 0.8125rem; color: #cbd5e1; line-height: 1.5; }
+    
+    .new-task-btn { position: fixed; bottom: 1rem; left: 1rem; background: #22c55e; color: white; border: none; padding: 0.75rem 1.5rem; border-radius: 0.5rem; font-weight: 600; cursor: pointer; display: flex; align-items-items: center; gap: 0.5rem; }
+    .new-task-btn:hover { background: #16a34a; }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <h1>🎯 Mission Control - X Squad</h1>
+    <div class="status">
+      <div class="status-item">
+        <span class="status-dot"></span>
+        <span>6 Agents Online</span>
+      </div>
+      <div class="status-item">
+        <span>Next Heartbeat: 14:32</span>
+      </div>
+      <div class="status-item">
+        <span>Boss Mode: Active</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="board">
+    <!-- TO ANALYZE -->
+    <div class="column" data-column="todo">
+      <div class="column-header">
+        <h2>📋 To Analyze</h2>
+        <span class="count">2</span>
+      </div>
+      <div class="tasks">
+        <div class="task" draggable="true">
+          <div class="task-header">
+            <span class="task-title">Review OrderThor pricing page UX</span>
+            <span class="task-priority high">High</span>
+          </div>
+          <div class="task-meta">
+            <span class="task-agent">
+              <span class="agent-avatar">S</span>
+              <span>Shuri</span>
+            </span>
+            <span class="task-time">⏱ 2h ago</span>
+          </div>
+        </div>
+        <div class="task" draggable="true">
+          <div class="task-header">
+            <span class="task-title">SEO audit for homepage</span>
+            <span class="task-priority medium">Medium</span>
+          </div>
+          <div class="task-meta">
+            <span class="task-agent">
+              <span class="agent-avatar">V</span>
+              <span>Vision</span>
+            </span>
+            <span class="task-time">⏱ 5h ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IN PROGRESS -->
+    <div class="column" data-column="progress">
+      <div class="column-header">
+        <h2>🔨 In Progress</h2>
+        <span class="count">1</span>
+      </div>
+      <div class="tasks">
+        <div class="task" draggable="true">
+          <div class="task-header">
+            <span class="task-title">Implement Mission Control dashboard</span>
+            <span class="task-priority high">High</span>
+          </div>
+          <div class="task-meta">
+            <span class="task-agent">
+              <span class="agent-avatar">F</span>
+              <span>Friday</span>
+            </span>
+            <span class="task-time">⏱ 30m ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IN REVIEW -->
+    <div class="column" data-column="review">
+      <div class="column-header">
+        <h2>👀 In Review</h2>
+        <span class="count">1</span>
+      </div>
+      <div class="tasks">
+        <div class="task" draggable="true">
+          <div class="task-header">
+            <span class="task-title">Design spec for customer dashboard</span>
+            <span class="task-priority medium">Medium</span>
+          </div>
+          <div class="task-meta">
+            <span class="task-agent">
+              <span class="agent-avatar">W</span>
+              <span>Wanda</span>
+            </span>
+            <span class="task-time">⏱ 1h ago</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DONE -->
+    <div class="column" data-column="done">
+      <div class="column-header">
+        <h2>✅ Done</h2>
+        <span class="count">3</span>
+      </div>
+      <div class="tasks">
+        <div class="task" draggable="true">
+          <div

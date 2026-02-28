@@ -1,0 +1,29 @@
+{
+ "hosting": {
+ "site": "x-squad-mission-control",
+ "public": ".",
+ "ignore": [
+ "firebase.json",
+ "**/.*",
+ "**/node_modules/**",
+ "package*.json"
+ ],
+ "rewrites": [
+ {
+ "source": "/**",
+ "destination": "/dashboard.html"
+ }
+ ],
+ "headers": [
+ {
+ "source": "*.html",
+ "headers": [
+ {
+ "key": "Cache-Control",
+ "value": "no-cache"
+ }
+ ]
+ }
+ ]
+ }
+}
